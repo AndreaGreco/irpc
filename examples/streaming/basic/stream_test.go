@@ -1,4 +1,4 @@
-package stream_example
+package basic
 
 import (
 	"context"

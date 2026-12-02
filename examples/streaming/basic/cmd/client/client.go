@@ -9,7 +9,7 @@ import (
 	"sync"
 
 	"github.com/marben/irpc"
-	"github.com/marben/irpc/examples/stream_example"
+	"github.com/marben/irpc/examples/streaming/basic"
 )
 
 const serviceAddr = ":8080"
@@ -31,7 +31,7 @@ func main() {
 	ep := irpc.NewEndpoint(tcpConn)
 
 	// plain RPC
-	client, err := stream_example.NewStreamingSerIrpcClient(ep)
+	client, err := basic.NewStreamingSerIrpcClient(ep)
 	if err != nil {
 		log.Fatalf("failed to create client: %v", err)
 	}
@@ -41,7 +41,7 @@ func main() {
 	log.Printf("Example(42) => ok")
 
 	// streams: the two examples run at the same time, on the same connection
-	streams, err := stream_example.NewStreamingServiceIrpcClient(ep)
+	streams, err := basic.NewStreamingServiceIrpcClient(ep)
 	if err != nil {
 		log.Fatalf("failed to create streaming client: %v", err)
 	}

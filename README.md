@@ -87,7 +87,7 @@ A runnable client/server example is available in [examples/bidirectional/](examp
 It shows both sides of a single WebSocket connection serving and calling each other's services, multiple services registered on one endpoint, and `context.Context` cancellation propagated across the connection in both directions.
 
 ## Example 3: Streaming with channels
-A runnable client/server example is available in [examples/stream_example/](examples/stream_example/).
+A runnable client/server example is available in [examples/streaming/basic/](examples/streaming/basic/).
 
 It streams values from the client to the server on two channels of the same call, and reads a flow of samples
 produced by the server, stopping it early by cancelling the `context.Context`.
@@ -171,7 +171,7 @@ Limitations:
   before sending the next one, so a single channel moves at most 64 values per round trip:
   about 640 values/s on a 100ms link. Values are not lost or reordered, only slowed down.
 
-See [examples/stream_example/](examples/stream_example/) for the details.
+See [examples/streaming/basic/](examples/streaming/basic/) for the details.
 
 ## Errors and Interfaces
 

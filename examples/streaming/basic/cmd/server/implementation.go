@@ -11,7 +11,7 @@ import (
 // sampleEvery paces Samples, so the flow can be followed in the logs.
 const sampleEvery = 200 * time.Millisecond
 
-// StreamingImpl implements stream_example.StreamingSer and does the actual work.
+// StreamingImpl implements basic.StreamingSer and does the actual work.
 type StreamingImpl struct{}
 
 func (StreamingImpl) Example(n int) error {
@@ -19,7 +19,7 @@ func (StreamingImpl) Example(n int) error {
 	return nil
 }
 
-// StreamImpl implements stream_example.StreamingService. It contains no network code.
+// StreamImpl implements basic.StreamingService. It contains no network code.
 type StreamImpl struct{}
 
 // ExampleStreamIn is blocking: it returns when it stops reading.

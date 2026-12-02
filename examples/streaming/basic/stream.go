@@ -1,10 +1,10 @@
-package stream_example
+package basic
 
 import (
 	"context"
 )
 
-//go:generate go run ../../cmd/irpc
+//go:generate go run ../../../cmd/irpc
 
 // StreamingService is the interface as the user writes it: channels are allowed as
 // parameters (client -> server streams) and as return values (server -> client streams).

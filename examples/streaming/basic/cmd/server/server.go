@@ -5,14 +5,14 @@ import (
 	"net"
 
 	"github.com/marben/irpc"
-	"github.com/marben/irpc/examples/stream_example"
+	"github.com/marben/irpc/examples/streaming/basic"
 )
 
 func main() {
 	log.SetFlags(log.Ltime | log.Lmicroseconds)
 	irpcServer := irpc.NewServer(irpc.WithServices(
-		stream_example.NewStreamingSerIrpcService(StreamingImpl{}),
-		stream_example.NewStreamingServiceIrpcService(StreamImpl{}),
+		basic.NewStreamingSerIrpcService(StreamingImpl{}),
+		basic.NewStreamingServiceIrpcService(StreamImpl{}),
 	))
 
 	tcpListener, err := net.Listen("tcp", ":8080")

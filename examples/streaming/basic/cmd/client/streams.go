@@ -5,7 +5,7 @@ import (
 	"log"
 	"time"
 
-	"github.com/marben/irpc/examples/stream_example"
+	"github.com/marben/irpc/examples/streaming/basic"
 )
 
 // How long the demo keeps each stream open, and how fast the client produces.
@@ -25,7 +25,7 @@ const (
 // StreamInExample: CLIENT -> SERVER, two channels in the same call.
 // Each channel is fed by its own goroutine and closed after inAFor/inBFor.
 // ExampleStreamIn is blocking: it returns when the server has read both channels until they are closed.
-func StreamInExample(ctx context.Context, streams *stream_example.StreamingServiceIrpcClient) {
+func StreamInExample(ctx context.Context, streams *basic.StreamingServiceIrpcClient) {
 	inA := make(chan int16, 500)
 	inB := make(chan int, 500)
 
@@ -47,7 +47,7 @@ func StreamInExample(ctx context.Context, streams *stream_example.StreamingServi
 // SamplesExample: SERVER -> CLIENT, the client reads for readFor and then cancels the ctx.
 // If the server finishes first, it closes the channel and the loop ends by itself.
 // Either way the channel gets closed: ranging over it is enough.
-func SamplesExample(ctx context.Context, streams *stream_example.StreamingServiceIrpcClient) {
+func SamplesExample(ctx context.Context, streams *basic.StreamingServiceIrpcClient) {
 	readCtx, cancel := context.WithTimeout(ctx, readFor)
 	defer cancel()
 

@@ -1,6 +1,6 @@
-package stream_example
+package basic
 
-//go:generate go run ../../cmd/irpc
+//go:generate go run ../../../cmd/irpc
 
 // For external projects, use: go:generate go run github.com/marben/irpc/cmd/irpc@latest $GOFILE
 
