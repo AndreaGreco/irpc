@@ -93,6 +93,9 @@ It streams values from the client to the server on two channels of the same call
 produced by the server, stopping it early by cancelling the `context.Context`.
 Its README also explains how the generated code works.
 
+[examples/streaming/lifecycle/](examples/streaming/lifecycle/) shows how both sides handle a stream that does not end
+normally (the caller leaves early, the connection drops, the caller gives up), over TCP and over `net.Pipe`.
+
 ## Example 4: Distributed Mandelbrot set rendering done by cli and web clients
 This comprehensive example using `iRPC` over `TCP` and `WebSocket` can be found at [github.com/marben/irpc_dist_mandel](https://github.com/marben/irpc_dist_mandel)
 
@@ -207,7 +210,8 @@ Limitations:
   before sending the next one, so a single channel moves at most 64 values per round trip:
   about 640 values/s on a 100ms link. Values are not lost or reordered, only slowed down.
 
-See [examples/streaming/basic/](examples/streaming/basic/) for the details.
+See [examples/streaming/basic/](examples/streaming/basic/) for the details, and
+[examples/streaming/lifecycle/](examples/streaming/lifecycle/) for interrupted streams.
 
 ## Errors and Interfaces
 
