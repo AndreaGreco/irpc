@@ -8,7 +8,7 @@ import (
 	"github.com/marben/irpc/irpcgen"
 )
 
-var _StreamingServiceIrpcId = irpcgen.ServiceId(0x2ec80515bc08ee82)
+var _StreamingServiceIrpcId = irpcgen.ServiceId(0x2a9b8b76c88718be)
 
 // StreamingServiceIrpcService provides [StreamingService] interface over irpc
 type StreamingServiceIrpcService struct {
@@ -543,6 +543,8 @@ func (_c *StreamingServiceIrpcClient) ExampleStreamIn(ctx context.Context, inA <
 // the producer must stop when ctx is done.
 //
 // The returned channels are closed when the implementation closes them, or when ctx is done: cancel ctx to stop reading early.
+// A channel closed because of an error (e.g. the connection dropped) looks like a normal end:
+// prepare ctx with irpc.WithStreamCancel and check context.Cause(ctx) after reading.
 func (_c *StreamingServiceIrpcClient) Samples(ctx context.Context, count int) (<-chan float64, error) {
 	irpcSession := irpcgen.NewStreamSessionId()
 	if irpcErr := _c.streamOpen_Samples(ctx, irpcSession); irpcErr != nil {

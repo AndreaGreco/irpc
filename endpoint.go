@@ -465,6 +465,26 @@ func WithParallelClientCalls(parallelClientCalls int) EndpointOption {
 	}
 }
 
+// WithStreamCancel returns a copy of ctx carrying cancel, the cancel function of ctx itself.
+// When a channel returned by a call made with this ctx breaks (the connection drops, the service fails),
+// cancel is called with the error before the channel is closed: after ranging over the channel,
+// [context.Cause] tells a complete stream (nil) from a broken one.
+//
+//	ctx, cancel := context.WithCancelCause(parent)
+//	defer cancel(nil)
+//	ctx = irpc.WithStreamCancel(ctx, cancel)
+//
+//	ch, err := client.Numbers(ctx, n)
+//	...
+//	for v := range ch { ... }
+//
+//	if err := context.Cause(ctx); err != nil {
+//		// the stream was interrupted
+//	}
+func WithStreamCancel(ctx context.Context, cancel context.CancelCauseFunc) context.Context {
+	return irpcgen.WithStreamCancel(ctx, cancel)
+}
+
 // WithMaxStreamSessions limits the number of stream sessions our peer can keep open on our services
 // at the same time. Zero or less means unlimited. See [DefaultMaxStreamSessions].
 func WithMaxStreamSessions(maxStreamSessions int) EndpointOption {

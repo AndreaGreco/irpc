@@ -471,6 +471,7 @@ func (sm streamMethodGenerator) clientCode(q *qualifier, clientType string) stri
 	sb.WriteString(sm.user.goDoc)
 	if sm.hasOutChans() {
 		fmt.Fprintf(sb, "//\n// The returned channels are closed when the implementation closes them, or when %s is done: cancel %s to stop reading early.\n", ctx, ctx)
+		fmt.Fprintf(sb, "// A channel closed because of an error (e.g. the connection dropped) looks like a normal end:\n// prepare %s with irpc.WithStreamCancel and check context.Cause(%s) after reading.\n", ctx, ctx)
 	}
 	fmt.Fprintf(sb, "func (_c *%s) %s(%s) (%s) {\n", clientType, sm.user.name, sm.user.req.funcCallParams(q), sm.user.resp.funcCallParams(q))
 

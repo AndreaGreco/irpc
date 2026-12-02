@@ -334,3 +334,87 @@ func TestStreamInCallerCancelsPlainRange(t *testing.T) {
 		t.Fatal("caller still waiting for the response")
 	}
 }
+
+// the connection drops while the client reads a returned channel: the channel is closed,
+// and the ctx prepared with irpc.WithStreamCancel tells the reader that the stream broke
+func TestSamplesConnectionDrops(t *testing.T) {
+	t.Cleanup(func() { goleak.VerifyNone(t) }) // registered first, so it runs after the endpoints are closed
+
+	c1, c2 := net.Pipe()
+	serverEp := irpc.NewEndpoint(c1, irpc.WithEndpointServices(NewStreamingServiceIrpcService(&testImpl{})))
+	clientEp := irpc.NewEndpoint(c2)
+	t.Cleanup(func() {
+		clientEp.Close()
+		serverEp.Close()
+		<-clientEp.Context().Done()
+		<-serverEp.Context().Done()
+	})
+
+	client, err := NewStreamingServiceIrpcClient(clientEp)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancelCause(t.Context())
+	defer cancel(nil)
+	ctx = irpc.WithStreamCancel(ctx, cancel)
+
+	ch, err := client.Samples(ctx, 1_000_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	for range 10 {
+		<-ch
+	}
+
+	serverEp.Close()
+
+	for range ch {
+	}
+
+	cause := context.Cause(ctx)
+	if cause == nil {
+		t.Fatal("stream broken by the connection drop looks complete")
+	}
+	if errors.Is(cause, context.Canceled) {
+		t.Fatalf("expected the connection error, got %v", cause)
+	}
+}
+
+// a stream read to the end leaves the ctx prepared with irpc.WithStreamCancel alone
+func TestSamplesCompleteWithStreamCancel(t *testing.T) {
+	t.Cleanup(func() { goleak.VerifyNone(t) }) // registered first, so it runs after the endpoints are closed
+
+	client := setup(t, &testImpl{})
+
+	ctx, cancel := context.WithCancelCause(t.Context())
+	defer cancel(nil)
+	ctx = irpc.WithStreamCancel(ctx, cancel)
+
+	const n = 1000
+
+	ch, err := client.Samples(ctx, n)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	got := 0
+	for range ch {
+		got++
+	}
+
+	if got != n {
+		t.Fatalf("got %d samples, expected %d", got, n)
+	}
+	if cause := context.Cause(ctx); cause != nil {
+		t.Fatalf("complete stream, but ctx cause is %v", cause)
+	}
+
+	// the session ends after the channel is closed: it must not cancel ctx either
+	time.Sleep(50 * time.Millisecond)
+
+	if cause := context.Cause(ctx); cause != nil {
+		t.Fatalf("ctx cancelled after the end of the stream: %v", cause)
+	}
+}

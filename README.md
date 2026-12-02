@@ -174,6 +174,24 @@ Interrupted streams (the caller cancels, the connection drops, the peer fails):
   	...
   }
   ```
+- **returned channels** are closed on the client also when the stream breaks, which looks like a normal end.
+  To see the error, the caller hands the cancel function of its ctx to irpc with `irpc.WithStreamCancel`:
+  the generated client calls it with the error before closing the channel, and `context.Cause` tells the two cases apart:
+  ```go
+  ctx, cancel := context.WithCancelCause(ctx)
+  defer cancel(nil)
+  ctx = irpc.WithStreamCancel(ctx, cancel)
+
+  samples, err := client.Samples(ctx, 100)
+  ...
+  for s := range samples {
+  	...
+  }
+
+  if err := context.Cause(ctx); err != nil {
+  	return err // the stream broke: the samples are partial
+  }
+  ```
 
 Limitations:
 - **A returned channel must be read until it is closed, or the `context.Context` cancelled.**

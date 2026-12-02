@@ -9,7 +9,7 @@ import (
 	"github.com/marben/irpc/irpcgen"
 )
 
-var _streamTestApiIrpcId = irpcgen.ServiceId(0x990b1e559e1583d8)
+var _streamTestApiIrpcId = irpcgen.ServiceId(0x4cc4339c4a137f48)
 
 // streamTestApiIrpcService provides [streamTestApi] interface over irpc
 type streamTestApiIrpcService struct {
@@ -808,6 +808,8 @@ func (_c *streamTestApiIrpcClient) Sum(p0 gocontext.Context, p1 <-chan int) (int
 // scalar parameter, channel parameter, scalar result and two returned channels
 //
 // The returned channels are closed when the implementation closes them, or when ctx is done: cancel ctx to stop reading early.
+// A channel closed because of an error (e.g. the connection dropped) looks like a normal end:
+// prepare ctx with irpc.WithStreamCancel and check context.Cause(ctx) after reading.
 func (_c *streamTestApiIrpcClient) Split(ctx gocontext.Context, sep string, lines <-chan string) (sepLen int, words <-chan string, lens <-chan int, err error) {
 	irpcSession := irpcgen.NewStreamSessionId()
 	if irpcErr := _c.streamOpen_Split(ctx, irpcSession); irpcErr != nil {
@@ -863,6 +865,8 @@ func (_c *streamTestApiIrpcClient) Split(ctx gocontext.Context, sep string, line
 // returned channel of structs only, the implementation may fail
 //
 // The returned channels are closed when the implementation closes them, or when ctx is done: cancel ctx to stop reading early.
+// A channel closed because of an error (e.g. the connection dropped) looks like a normal end:
+// prepare ctx with irpc.WithStreamCancel and check context.Cause(ctx) after reading.
 func (_c *streamTestApiIrpcClient) Points(ctx gocontext.Context, n int) (<-chan streamPoint, error) {
 	irpcSession := irpcgen.NewStreamSessionId()
 	if irpcErr := _c.streamOpen_Points(ctx, irpcSession); irpcErr != nil {

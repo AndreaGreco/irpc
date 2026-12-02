@@ -476,10 +476,45 @@ func GoPumpStream[T any](ctx context.Context, ch <-chan T, push PushFunc[T], clo
 	return func() { <-done }
 }
 
+type streamCancelKey struct{}
+
+// WithStreamCancel returns a copy of ctx carrying cancel, the cancel function of ctx itself
+// (from [context.WithCancelCause]).
+//
+// When a channel returned by a call made with this ctx ends because of an error (the connection drops,
+// the service fails), the generated client calls cancel with that error before closing the channel.
+// After ranging over the channel, the reader tells a complete stream from a broken one with
+// [context.Cause]: nil means the stream ended normally.
+func WithStreamCancel(ctx context.Context, cancel context.CancelCauseFunc) context.Context {
+	return context.WithValue(ctx, streamCancelKey{}, cancel)
+}
+
+func streamCancelFrom(ctx context.Context) context.CancelCauseFunc {
+	cancel, _ := ctx.Value(streamCancelKey{}).(context.CancelCauseFunc)
+
+	return cancel
+}
+
 // ReceiveStream is the caller side of a returned channel: it pulls batches and writes them into out.
 // It closes out when it returns.
+//
+// On error it first passes the error to the cancel set by [WithStreamCancel], if any,
+// so the reader finds it as soon as out is closed.
 func ReceiveStream[T any](ctx context.Context, out chan<- T, pull PullFunc[T]) error {
-	defer close(out)
+	err := receiveStream(ctx, out, pull)
+
+	if err != nil {
+		if cancel := streamCancelFrom(ctx); cancel != nil {
+			cancel(err)
+		}
+	}
+
+	close(out)
+
+	return err
+}
+
+func receiveStream[T any](ctx context.Context, out chan<- T, pull PullFunc[T]) error {
 	for {
 		values, closed, err := pull(ctx)
 		if err != nil {
