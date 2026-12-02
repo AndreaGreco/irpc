@@ -45,6 +45,13 @@ func (StreamImpl) ExampleStreamIn(ctx context.Context, inA <-chan int16, inB <-c
 			log.Printf("server: incoming number from B: %d", num)
 		}
 	}
+
+	// the channels are closed also when the stream is interrupted: only ctx tells the two apart
+	if err := ctx.Err(); err != nil {
+		log.Printf("server: ExampleStreamIn interrupted: %v", context.Cause(ctx))
+		return context.Cause(ctx)
+	}
+
 	log.Printf("server: ExampleStreamIn done, both channels closed")
 	return nil
 }

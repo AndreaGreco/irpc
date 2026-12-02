@@ -44,6 +44,11 @@ func (t *testImpl) ExampleStreamIn(ctx context.Context, inA <-chan int16, inB <-
 			t.mu.Unlock()
 		}
 	}
+
+	if ctx.Err() != nil {
+		return context.Cause(ctx)
+	}
+
 	return nil
 }
 
@@ -247,5 +252,85 @@ func TestManyStreamsWithMinimalLimits(t *testing.T) {
 	}
 	if len(impl.gotA) != streams*n || len(impl.gotB) != streams*n {
 		t.Fatalf("server received %d/%d values, expected %d", len(impl.gotA), len(impl.gotB), streams*n)
+	}
+}
+
+// plainRangeImpl reads the channel parameters with a plain range, relying on them being closed.
+type plainRangeImpl struct {
+	*testImpl
+	stopped chan error // receives the implementation's result
+}
+
+func (p *plainRangeImpl) ExampleStreamIn(ctx context.Context, inA <-chan int16, inB <-chan int) error {
+	for range inA {
+	}
+	for range inB {
+	}
+
+	err := ctx.Err()
+	p.stopped <- err
+	return err
+}
+
+// the caller gives up while streaming: the channels passed to the implementation get closed,
+// its plain range ends, it sees ctx done, and the caller doesn't wait forever for the response
+func TestStreamInCallerCancelsPlainRange(t *testing.T) {
+	t.Cleanup(func() { goleak.VerifyNone(t) }) // registered first, so it runs after the endpoints are closed
+
+	impl := &plainRangeImpl{testImpl: &testImpl{}, stopped: make(chan error, 1)}
+
+	c1, c2 := net.Pipe()
+	serverEp := irpc.NewEndpoint(c1, irpc.WithEndpointServices(NewStreamingServiceIrpcService(impl)))
+	clientEp := irpc.NewEndpoint(c2)
+	t.Cleanup(func() {
+		clientEp.Close()
+		serverEp.Close()
+		<-clientEp.Context().Done()
+		<-serverEp.Context().Done()
+	})
+
+	client, err := NewStreamingServiceIrpcClient(clientEp)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	// inA is never closed, inB is never written
+	inA := make(chan int16)
+	inB := make(chan int)
+	go func() {
+		for i := int16(0); ; i++ {
+			select {
+			case inA <- i:
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+
+	errC := make(chan error, 1)
+	go func() { errC <- client.ExampleStreamIn(ctx, inA, inB) }()
+
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-impl.stopped:
+		if err == nil {
+			t.Fatal("implementation saw a complete stream, expected ctx done")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("implementation still blocked in range")
+	}
+
+	select {
+	case err := <-errC:
+		if err == nil {
+			t.Fatal("expected an error from the cancelled call")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("caller still waiting for the response")
 	}
 }

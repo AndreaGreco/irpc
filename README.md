@@ -157,6 +157,24 @@ How it works:
 - the calls that can last as long as the stream don't take the endpoint's worker slots
   (`WithParallelWorkers`, `WithParallelClientCalls`), so many open streams can't deadlock the endpoint.
 
+Interrupted streams (the caller cancels, the connection drops, the peer fails):
+- **channel parameters** are closed on the server also when the stream is interrupted, so a plain `range` always ends.
+  The implementation checks `ctx.Err()` after reading to tell a complete stream from an interrupted one:
+  ```go
+  func (s *impl) Sum(ctx context.Context, numbers <-chan int) error {
+  	sum := 0
+  	for v := range numbers {
+  		sum += v
+  	}
+
+  	if err := ctx.Err(); err != nil {
+  		return err // interrupted: sum is partial
+  	}
+
+  	...
+  }
+  ```
+
 Limitations:
 - **A returned channel must be read until it is closed, or the `context.Context` cancelled.**
   If the caller just stops reading, the generated code stays blocked writing into the channel and the session

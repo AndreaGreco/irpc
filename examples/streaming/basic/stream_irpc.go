@@ -8,7 +8,7 @@ import (
 	"github.com/marben/irpc/irpcgen"
 )
 
-var _StreamingServiceIrpcId = irpcgen.ServiceId(0x11fcb2313a19e1ee)
+var _StreamingServiceIrpcId = irpcgen.ServiceId(0x2ec80515bc08ee82)
 
 // StreamingServiceIrpcService provides [StreamingService] interface over irpc
 type StreamingServiceIrpcService struct {
@@ -209,6 +209,9 @@ func (irpcS *_irpc_StreamingServiceStreams) stream_ExampleStreamIn(irpcCtx conte
 		irpcSess.End(irpcgen.ErrStreamSessionEnded)
 		irpcS.sessions_ExampleStreamIn.Del(irpcCtx, irpcSession)
 	}()
+	context.AfterFunc(irpcSess.Context(), irpcSess.in_inA.Close)
+	context.AfterFunc(irpcSess.Context(), irpcSess.in_inB.Close)
+
 	return irpcS.impl.ExampleStreamIn(irpcSess.Context(), irpcSess.in_inA.Chan(), irpcSess.in_inB.Chan())
 }
 

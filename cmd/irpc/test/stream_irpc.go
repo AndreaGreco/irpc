@@ -9,7 +9,7 @@ import (
 	"github.com/marben/irpc/irpcgen"
 )
 
-var _streamTestApiIrpcId = irpcgen.ServiceId(0xe10772cf09ad2d7e)
+var _streamTestApiIrpcId = irpcgen.ServiceId(0x990b1e559e1583d8)
 
 // streamTestApiIrpcService provides [streamTestApi] interface over irpc
 type streamTestApiIrpcService struct {
@@ -287,6 +287,8 @@ func (irpcS *_irpc_streamTestApiStreams) stream_Sum(irpcCtx gocontext.Context, i
 		irpcSess.End(irpcgen.ErrStreamSessionEnded)
 		irpcS.sessions_Sum.Del(irpcCtx, irpcSession)
 	}()
+	context.AfterFunc(irpcSess.Context(), irpcSess.in_p1.Close)
+
 	return irpcS.impl.Sum(irpcSess.Context(), irpcSess.in_p1.Chan())
 }
 
@@ -348,6 +350,8 @@ func (irpcS *_irpc_streamTestApiStreams) stream_Split(irpcCtx gocontext.Context,
 		irpcSess.End(irpcgen.ErrStreamSessionEnded)
 		irpcS.sessions_Split.Del(irpcCtx, irpcSession)
 	}()
+	context.AfterFunc(irpcSess.Context(), irpcSess.in_lines.Close)
+
 	var irpcOut_words <-chan string
 	var irpcOut_lens <-chan int
 	irpcSess.r_sepLen, irpcOut_words, irpcOut_lens, irpcSess.implErr = irpcS.impl.Split(irpcSess.Context(), sep, irpcSess.in_lines.Chan())

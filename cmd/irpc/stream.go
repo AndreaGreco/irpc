@@ -373,6 +373,16 @@ func (sm streamMethodGenerator) serverCode(q *qualifier, streamsType string) str
 			irpcS.%s.Del(irpcCtx, irpcSession)
 		}()
 		`, sm.sessionsFieldName())
+
+	// when the session ends nobody writes into the channels anymore: close them,
+	// so the implementation's range ends (ctx.Err() tells it the stream was interrupted)
+	for _, p := range sm.inChans {
+		fmt.Fprintf(sb, "context.AfterFunc(irpcSess.Context(), irpcSess.%s.Close)\n", inFieldName(p))
+	}
+	if len(sm.inChans) > 0 {
+		sb.WriteString("\n")
+	}
+
 	if !sm.hasOutChans() {
 		// the implementation reads until it returns: then the session ends
 		fmt.Fprintf(sb, "return irpcS.impl.%s(%s)\n}\n\n", sm.user.name, sm.implArgs())

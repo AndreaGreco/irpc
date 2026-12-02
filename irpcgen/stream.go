@@ -306,6 +306,10 @@ func (s *StreamSession) WaitDrained(drained ...<-chan struct{}) error {
 }
 
 // InStream is the service side of a channel parameter: the caller writes, the implementation reads.
+//
+// The channel is closed when the caller closes its own, or when the session ends (the generated code
+// registers Close on the session context): a plain range always ends, and the implementation tells
+// an interrupted stream from a complete one by checking ctx.Err() after the range.
 type InStream[T any] struct {
 	ch chan T
 
